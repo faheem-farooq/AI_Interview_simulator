@@ -12,117 +12,128 @@ import { validateLogin } from "../utils/validation";
 import type { LoginFormValues } from "../types/auth";
 
 const initialForm: LoginFormValues = {
-    identifier: "",
-    password: "",
+  identifier: "",
+  password: "",
 };
 
 export default function Login() {
-    const navigate = useNavigate();
-    const location = useLocation();
-    const { signIn } = useAuth();
-    const [form, setForm] = useState<LoginFormValues>(initialForm);
-    const [errors, setErrors] = useState<Partial<Record<keyof LoginFormValues, string>>>({});
-    const [serverError, setServerError] = useState("");
-    const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { signIn } = useAuth();
+  const [form, setForm] = useState<LoginFormValues>(initialForm);
+  const [errors, setErrors] = useState<Partial<Record<keyof LoginFormValues, string>>>({});
+  const [serverError, setServerError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    useEffect(() => {
-        const state = location.state as { prefillIdentifier?: string; successMessage?: string } | null;
+  const redirectPath =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? "/dashboard";
 
-        if (state?.prefillIdentifier) {
-            setForm((current) => ({ ...current, identifier: state.prefillIdentifier ?? current.identifier }));
-        }
+  useEffect(() => {
+    const state = location.state as { prefillIdentifier?: string; successMessage?: string } | null;
 
-        if (state?.successMessage) {
-            setServerError(state.successMessage);
-        }
-    }, [location.state]);
+    if (state?.prefillIdentifier) {
+      setForm((current) => ({ ...current, identifier: state.prefillIdentifier ?? current.identifier }));
+    }
 
-    const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = event.target;
-        setForm((current) => ({ ...current, [name]: value }));
-        setErrors((current) => ({ ...current, [name]: undefined }));
-        setServerError("");
-    };
+    if (state?.successMessage) {
+      setSuccessMessage(state.successMessage);
+    }
+  }, [location.state]);
 
-    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: undefined }));
+    setServerError("");
+    setSuccessMessage("");
+  };
 
-        const nextErrors = validateLogin(form);
-        setErrors(nextErrors);
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
 
-        if (Object.keys(nextErrors).length > 0) {
-            return;
-        }
+    const nextErrors = validateLogin(form);
+    setErrors(nextErrors);
 
-        setIsSubmitting(true);
-        setServerError("");
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
 
-        try {
-            const response = await login(form);
-            signIn({
-                username: response.username,
-                email: form.identifier.includes("@") ? form.identifier : "",
-            });
-            navigate("/dashboard", { replace: true });
-        } catch (error) {
-            setServerError(getErrorMessage(error));
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+    setIsSubmitting(true);
+    setServerError("");
+    setSuccessMessage("");
 
-    return (
-        <AuthLayout
-            title="Ship interview prep with confidence"
-            description="Sign in to continue your AI interview practice flow, review performance insights, and launch new sessions."
-        >
-            <AuthCard
-                eyebrow="Authentication"
-                title="Sign in to your workspace"
-                description="Use the username you created during registration. The UI is ready for JWT auth once the backend integration lands."
+    try {
+      const response = await login(form);
+      signIn(response.user, response.access_token);
+      navigate(redirectPath, { replace: true });
+    } catch (error) {
+      setServerError(getErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthLayout
+      title="Ship interview prep with confidence"
+      description="Sign in to continue your AI interview practice flow, review performance insights, and launch new sessions."
+    >
+      <AuthCard
+        eyebrow="Authentication"
+        title="Sign in to your workspace"
+        description="Enter your username and password to access your dashboard and interview sessions."
+      >
+        <form className="space-y-5" onSubmit={handleSubmit}>
+          <TextField
+            name="identifier"
+            label="Username"
+            type="text"
+            autoComplete="username"
+            placeholder="janedoe"
+            value={form.identifier}
+            onChange={handleChange}
+            error={errors.identifier}
+          />
+
+          <TextField
+            name="password"
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={form.password}
+            onChange={handleChange}
+            error={errors.password}
+          />
+
+          {successMessage ? (
+            <div
+              className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
+              role="status"
             >
-                <form className="space-y-5" onSubmit={handleSubmit}>
-                    <TextField
-                        name="identifier"
-                        label="Email or username"
-                        type="text"
-                        autoComplete="username"
-                        placeholder="janedoe"
-                        value={form.identifier}
-                        onChange={handleChange}
-                        error={errors.identifier}
-                        helperText="The backend currently authenticates by username, so use the username created during registration."
-                    />
+              {successMessage}
+            </div>
+          ) : null}
 
-                    <TextField
-                        name="password"
-                        label="Password"
-                        type="password"
-                        autoComplete="current-password"
-                        placeholder="••••••••"
-                        value={form.password}
-                        onChange={handleChange}
-                        error={errors.password}
-                    />
+          {serverError ? (
+            <div className="rounded-2xl border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200" role="alert">
+              {serverError}
+            </div>
+          ) : null}
 
-                    {serverError ? (
-                        <div className="rounded-2xl border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-                            {serverError}
-                        </div>
-                    ) : null}
+          <Button type="submit" className="w-full" isLoading={isSubmitting} leftIcon={<LogIn className="h-4 w-4" />}>
+            Continue
+          </Button>
 
-                    <Button type="submit" className="w-full" isLoading={isSubmitting} leftIcon={<LogIn className="h-4 w-4" />}>
-                        Continue
-                    </Button>
-
-                    <p className="text-center text-sm text-slate-400">
-                        New here?{" "}
-                        <Link className="inline-flex items-center gap-1 text-cyan-300 transition hover:text-cyan-200" to="/register">
-                            Create an account <ArrowRight className="h-4 w-4" />
-                        </Link>
-                    </p>
-                </form>
-            </AuthCard>
-        </AuthLayout>
-    );
+          <p className="text-center text-sm text-slate-400">
+            New here?{" "}
+            <Link className="inline-flex items-center gap-1 text-cyan-300 transition hover:text-cyan-200" to="/register">
+              Create an account <ArrowRight className="h-4 w-4" />
+            </Link>
+          </p>
+        </form>
+      </AuthCard>
+    </AuthLayout>
+  );
 }

@@ -1,13 +1,8 @@
 import api from "./api";
-import type {
-  LoginFormValues,
-  LoginResponse,
-  RegisterFormValues,
-  RegisterResponse,
-} from "../types/auth";
+import type { AuthResponse, LoginFormValues, RegisterFormValues } from "../types/auth";
 
 export async function login(payload: LoginFormValues) {
-  const response = await api.post<LoginResponse>("/login", {
+  const response = await api.post<AuthResponse>("/login", {
     username: payload.identifier,
     password: payload.password,
   });
@@ -16,6 +11,6 @@ export async function login(payload: LoginFormValues) {
 }
 
 export async function register(payload: Omit<RegisterFormValues, "confirmPassword">) {
-  const response = await api.post<RegisterResponse>("/register", payload);
+  const response = await api.post<AuthResponse>("/register", payload);
   return response.data;
 }

@@ -1,14 +1,26 @@
 from typing import List
 from database import Base, engine, get_session
 from fastapi import FastAPI, HTTPException, status, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, ConfigDict
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, Integer, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from security import hash_password, verify_password
+from security import hash_password, verify_password, create_access_token
 from AI import generate_interview_questions
 
 app = FastAPI(title="AI interview platform")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.on_event("startup")
 async def startup():
@@ -58,6 +70,17 @@ class UserLoginRequest(BaseModel):
     username: str
     password: str
 
+class UserPublicResponse(BaseModel):
+    id: int
+    username: str
+    email: str
+    model_config = ConfigDict(from_attributes=True)
+
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserPublicResponse
+
 class InterviewCreationRequest(BaseModel):
     role: str
     experience: int
@@ -73,31 +96,37 @@ class InterviewResponse(BaseModel):
     user_id: int
     model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
-
-@app.post("/register", status_code=status.HTTP_201_CREATED)
+@app.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
 async def register_user(user: UserRegistrationRequest, db: AsyncSession = Depends(get_session)):
-    query = await db.execute(select(UserModel).where(UserModel.email == user.email))
-    existing_user = query.scalar_one_or_none()
-    if existing_user:
+    email_query = await db.execute(select(UserModel).where(UserModel.email == user.email))
+    if email_query.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
+
+    username_query = await db.execute(select(UserModel).where(UserModel.username == user.username))
+    if username_query.scalar_one_or_none():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already taken")
     
     secure_password = hash_password(user.password)
     
     new_user = UserModel(username=user.username, email=user.email, password=secure_password)
     db.add(new_user)
     await db.flush()
+    await db.refresh(new_user)
 
-    return new_user
+    access_token = create_access_token({"sub": str(new_user.id), "username": new_user.username})
 
-@app.post("/login")
+    return AuthTokenResponse(access_token=access_token, user=new_user)
+
+@app.post("/login", response_model=AuthTokenResponse)
 async def login_user(user: UserLoginRequest, db: AsyncSession = Depends(get_session)):
     query = await db.execute(select(UserModel).where(UserModel.username == user.username))
     existing_user = query.scalar_one_or_none()
     if not existing_user or not verify_password(user.password, existing_user.password):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    return {"message": "User logged in successfully", "username": existing_user.username}
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password")
+
+    access_token = create_access_token({"sub": str(existing_user.id), "username": existing_user.username})
+
+    return AuthTokenResponse(access_token=access_token, user=existing_user)
 
 @app.post("/interview", response_model=InterviewResponse, status_code=status.HTTP_201_CREATED)
 async def create_interview(interview_data: InterviewCreationRequest, db: AsyncSession = Depends(get_session)):

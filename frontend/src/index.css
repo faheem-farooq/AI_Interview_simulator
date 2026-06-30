@@ -1,6 +1,10 @@
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap");
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+}
+
 :root {
   --background: 222 47% 4%;
   --surface: 223 40% 8%;

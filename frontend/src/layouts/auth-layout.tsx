@@ -73,7 +73,16 @@ export function AuthLayout({ title, description, children }: AuthLayoutProps) {
           </div>
         </section>
 
-        <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
+        <section className="flex flex-col items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
+          <div className="mb-6 flex w-full max-w-lg items-center gap-3 lg:hidden">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300 shadow-[0_0_40px_rgba(34,211,238,0.2)]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold tracking-[0.2em] text-cyan-300 uppercase">AI Interview Platform</p>
+              <p className="text-xs text-slate-400">Premium practice loops</p>
+            </div>
+          </div>
           <div className="w-full max-w-lg space-y-6">{children}</div>
         </section>
       </div>

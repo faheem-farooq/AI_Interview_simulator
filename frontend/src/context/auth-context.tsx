@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { TOKEN_STORAGE_KEY } from "../services/api";
 import type { AuthUser } from "../types/auth";
 
 interface AuthContextValue {
   user: AuthUser | null;
+  token: string | null;
   isAuthenticated: boolean;
-  signIn: (user: AuthUser) => void;
+  signIn: (user: AuthUser, token: string) => void;
   signOut: () => void;
 }
 
@@ -30,6 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
 
+  const [token, setToken] = useState<string | null>(() => {
+    if (typeof window === "undefined") {
+      return null;
+    }
+
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  });
+
   useEffect(() => {
     if (user) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
@@ -39,11 +49,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.localStorage.removeItem(STORAGE_KEY);
   }, [user]);
 
+  useEffect(() => {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      return;
+    }
+
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }, [token]);
+
   const value: AuthContextValue = {
     user,
-    isAuthenticated: Boolean(user),
-    signIn: setUser,
-    signOut: () => setUser(null),
+    token,
+    isAuthenticated: Boolean(user && token),
+    signIn: (nextUser, nextToken) => {
+      setUser(nextUser);
+      setToken(nextToken);
+    },
+    signOut: () => {
+      setUser(null);
+      setToken(null);
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,5 +1,5 @@
 export interface AuthUser {
-  id?: number;
+  id: number;
   username: string;
   email: string;
 }
@@ -16,11 +16,8 @@ export interface RegisterFormValues {
   confirmPassword: string;
 }
 
-export interface LoginResponse {
-  message: string;
-  username: string;
-}
-
-export interface RegisterResponse extends AuthUser {
-  password: string;
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
 }

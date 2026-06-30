@@ -10,7 +10,7 @@ export function validateLogin(values: LoginFormValues) {
   const errors: Partial<Record<keyof LoginFormValues, string>> = {};
 
   if (!values.identifier.trim()) {
-    errors.identifier = "Username or email is required.";
+    errors.identifier = "Username is required.";
   }
 
   if (!values.password.trim()) {
