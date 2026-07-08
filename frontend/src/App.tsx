@@ -7,10 +7,13 @@ import { RequireGuest } from "./components/route-guards/require-guest";
 const Login = lazy(() => import("./pages/login"));
 const Register = lazy(() => import("./pages/register"));
 const Dashboard = lazy(() => import("./pages/dashboard"));
+const CreateInterview = lazy(() => import("./pages/createinterview"));
+const Interview = lazy(() => import("./pages/interview"));
+const Results = lazy(() => import("./pages/results"));
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+    <div className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-500">
       Loading application...
     </div>
   );
@@ -56,6 +59,9 @@ function App() {
             </RequireAuth>
           }
         />
+        <Route path="/create-interview" element={<CreateInterview />} />
+        <Route path="/interview" element={<Interview />} />
+        <Route path="/results" element={<Results />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

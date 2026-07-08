@@ -109,7 +109,7 @@ export default function Login() {
 
           {successMessage ? (
             <div
-              className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
               role="status"
             >
               {successMessage}
@@ -117,7 +117,7 @@ export default function Login() {
           ) : null}
 
           {serverError ? (
-            <div className="rounded-2xl border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200" role="alert">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
               {serverError}
             </div>
           ) : null}
@@ -126,9 +126,18 @@ export default function Login() {
             Continue
           </Button>
 
-          <p className="text-center text-sm text-slate-400">
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={() => navigate("/create-interview")}
+          >
+            Continue as Guest
+          </Button>
+
+          <p className="text-center text-sm text-slate-500">
             New here?{" "}
-            <Link className="inline-flex items-center gap-1 text-cyan-300 transition hover:text-cyan-200" to="/register">
+            <Link className="inline-flex items-center gap-1 text-indigo-600 transition hover:text-indigo-700" to="/register">
               Create an account <ArrowRight className="h-4 w-4" />
             </Link>
           </p>

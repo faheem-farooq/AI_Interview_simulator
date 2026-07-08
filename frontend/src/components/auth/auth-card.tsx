@@ -12,9 +12,9 @@ export function AuthCard({ eyebrow, title, description, children }: AuthCardProp
   return (
     <Card className="p-6 sm:p-8">
       <div className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.28em] text-cyan-300 uppercase">{eyebrow}</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight text-white">{title}</h2>
-        <p className="text-sm leading-6 text-slate-400">{description}</p>
+        <p className="text-xs font-semibold tracking-[0.28em] text-indigo-600 uppercase">{eyebrow}</p>
+        <h2 className="font-display text-3xl font-semibold tracking-tight text-slate-900">{title}</h2>
+        <p className="text-sm leading-6 text-slate-500">{description}</p>
       </div>
 
       <div className="mt-8">{children}</div>

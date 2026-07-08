@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, Integer, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from security import hash_password, verify_password, create_access_token
-from AI import generate_interview_questions
+from AI import generate_interview_questions, evaluate_interview_answers
 
 app = FastAPI(title="AI interview platform")
 
@@ -90,6 +90,37 @@ class InterviewCreationRequest(BaseModel):
     experience: int
     difficulty: str
     user_id: int
+
+class GuestInterviewRequest(BaseModel):
+    role: str
+    experience: int
+    difficulty: str
+
+class GuestInterviewResponse(BaseModel):
+    role: str
+    experience: int
+    difficulty: str
+    questions: List[str]
+
+class GuestAnswerInput(BaseModel):
+    question: str
+    answer: str
+
+class GuestEvaluationRequest(BaseModel):
+    role: str
+    experience: int
+    difficulty: str
+    answers: List[GuestAnswerInput]
+
+class GuestQuestionEvaluation(BaseModel):
+    question: str
+    answer: str
+    score: int
+    feedback: str
+
+class GuestEvaluationResponse(BaseModel):
+    overall_score: float
+    evaluations: List[GuestQuestionEvaluation]
 
 class InterviewResponse(BaseModel):
     id: int
@@ -184,6 +215,53 @@ async def create_interview(interview_data: InterviewCreationRequest, db: AsyncSe
     
     
     return new_interview
+
+@app.post("/guest/interview", response_model=GuestInterviewResponse, status_code=status.HTTP_200_OK)
+async def create_guest_interview(payload: GuestInterviewRequest):
+    questions = generate_interview_questions(
+        role=payload.role,
+        experience=payload.experience,
+        difficulty=payload.difficulty,
+    )
+
+    return GuestInterviewResponse(
+        role=payload.role,
+        experience=payload.experience,
+        difficulty=payload.difficulty,
+        questions=questions,
+    )
+
+@app.post("/guest/evaluate", response_model=GuestEvaluationResponse, status_code=status.HTTP_200_OK)
+async def evaluate_guest_interview(payload: GuestEvaluationRequest):
+    if not payload.answers:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one answer is required")
+
+    evaluations = evaluate_interview_answers(
+        role=payload.role,
+        experience=payload.experience,
+        difficulty=payload.difficulty,
+        qa_pairs=[{"question": a.question, "answer": a.answer} for a in payload.answers],
+    )
+
+    if len(evaluations) != len(payload.answers):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Evaluation count did not match the number of submitted answers",
+        )
+
+    scored = [
+        GuestQuestionEvaluation(
+            question=a.question,
+            answer=a.answer,
+            score=e.score,
+            feedback=e.feedback,
+        )
+        for a, e in zip(payload.answers, evaluations)
+    ]
+
+    overall_score = sum(e.score for e in scored) / len(scored)
+
+    return GuestEvaluationResponse(overall_score=round(overall_score, 1), evaluations=scored)
 
 @app.get("/interview/{id}", response_model=InterviewResponse, status_code=status.HTTP_200_OK)
 async def get_interview(id: int, db: AsyncSession = Depends(get_session)):

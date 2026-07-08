@@ -118,7 +118,7 @@ export default function Register() {
           />
 
           {serverError ? (
-            <div className="rounded-2xl border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200" role="alert">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
               {serverError}
             </div>
           ) : null}
@@ -127,9 +127,9 @@ export default function Register() {
             Create account
           </Button>
 
-          <p className="text-center text-sm text-slate-400">
+          <p className="text-center text-sm text-slate-500">
             Already have an account?{" "}
-            <Link className="inline-flex items-center gap-1 text-cyan-300 transition hover:text-cyan-200" to="/login">
+            <Link className="inline-flex items-center gap-1 text-indigo-600 transition hover:text-indigo-700" to="/login">
               Sign in <ArrowRight className="h-4 w-4" />
             </Link>
           </p>

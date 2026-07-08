@@ -10,11 +10,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary:
-    "bg-cyan-400 text-slate-950 shadow-[0_12px_40px_rgba(34,211,238,0.3)] hover:bg-cyan-300",
+  primary: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700",
   secondary:
-    "border border-white/10 bg-white/5 text-white hover:border-white/20 hover:bg-white/10",
-  ghost: "bg-transparent text-slate-300 hover:bg-white/5 hover:text-white",
+    "border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-slate-400 hover:bg-slate-50",
+  ghost: "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -27,7 +26,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       className={[
-        "inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60",
         variantStyles[variant],
         className,
       ].join(" ")}
